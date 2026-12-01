@@ -131,7 +131,7 @@ steps:
         *Execution Target:* Jenkins Rollback Webhook
 
         ([Rollback Workflow on
-        GitHub](https://github.com/newrelic/relibank/blob/main/.github/workflows/rollback.yml))
+        GitHub](https://github.com/newrelic-demos/relibank/blob/main/.github/workflows/rollback.yml))
 
 
         ‼️ HUMAN-IN-THE-LOOP AUTHORIZATION REQUIRED ‼️
@@ -189,7 +189,7 @@ steps:
         *Execution Target:* Jenkins Rollback Webhook
 
         ([Rollback Workflow on
-        GitHub](https://github.com/newrelic/relibank/blob/main/.github/workflows/rollback.yml))
+        GitHub](https://github.com/newrelic-demos/relibank/blob/main/.github/workflows/rollback.yml))
 
 
         ‼️ *ACTION REQUIRED* ‼️
@@ -240,7 +240,7 @@ steps:
     version: 1
     inputs:
       url: >-
-        https://api.github.com/repos/newrelic/relibank/actions/workflows/relibank_autopilot.yml/demo
+        https://api.github.com/repos/newrelic-demos/relibank/actions/workflows/relibank_autopilot.yml/demo
       body: |-
         {
             "ref": "ftr/relibank-workflow",
@@ -372,6 +372,6 @@ steps:
         access the AKS platform console.
 
         (\[Manual Runbook
-        Link\](https://github.com/newrelic/relibank/blob/main/.github/workflows/rollback.yml))
+        Link\](https://github.com/newrelic-demos/relibank/blob/main/.github/workflows/rollback.yml))
       threadTs: ${{ .steps.slackAnnouncement.outputs.threadTs }}
     next: end

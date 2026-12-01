@@ -62,15 +62,15 @@ If `AKS_CLUSTER_NAME` is unset (legacy `events`), the tunnel steps skip and the 
 
 ```bash
 # Manual, against a specific env + color
-gh workflow run test-suite.yml --repo newrelic/relibank --ref <branch> \
+gh workflow run test-suite.yml --repo newrelic-demos/relibank --ref <branch> \
   -f target_environment=sandbox -f test_suite=all -f target_color=blue
 
 # Manual, active color (omit target_color)
-gh workflow run test-suite.yml --repo newrelic/relibank --ref <branch> \
+gh workflow run test-suite.yml --repo newrelic-demos/relibank --ref <branch> \
   -f target_environment=sandbox -f test_suite=all
 
 # Just the scenario-service module (fast)
-gh workflow run test-suite.yml --repo newrelic/relibank --ref <branch> \
+gh workflow run test-suite.yml --repo newrelic-demos/relibank --ref <branch> \
   -f target_environment=sandbox -f test_suite=scenario
 ```
 

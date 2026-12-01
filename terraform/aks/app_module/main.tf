@@ -26,7 +26,7 @@ locals {
     heroChannel    = "help-relibank-platform"
     managedBy      = "terraform"
     appStack       = "relibank"
-    githubRepo     = "https://github.com/newrelic/relibank"
+    githubRepo     = "https://github.com/newrelic-demos/relibank"
   }
 }
 
