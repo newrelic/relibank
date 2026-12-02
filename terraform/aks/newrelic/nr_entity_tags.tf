@@ -158,7 +158,7 @@ resource "newrelic_entity_tags" "relibank_aide_tags" {
   }
   tag {
     key    = "githubRepo"
-    values = ["https://github.com/newrelic/relibank"]
+    values = ["https://github.com/newrelic-demos/relibank"]
   }
   tag {
     key    = "appStack"
@@ -191,7 +191,7 @@ resource "newrelic_entity_tags" "relibank_core_banking_tags" {
   }
   tag {
     key    = "githubRepo"
-    values = ["https://github.com/newrelic/relibank"]
+    values = ["https://github.com/newrelic-demos/relibank"]
   }
   tag {
     key    = "appStack"
@@ -224,7 +224,7 @@ resource "newrelic_entity_tags" "relibank_pat_tags" {
   }
   tag {
     key    = "githubRepo"
-    values = ["https://github.com/newrelic/relibank"]
+    values = ["https://github.com/newrelic-demos/relibank"]
   }
   tag {
     key    = "appStack"
@@ -257,7 +257,7 @@ resource "newrelic_entity_tags" "relibank_platform_tags" {
   }
   tag {
     key    = "githubRepo"
-    values = ["https://github.com/newrelic/relibank"]
+    values = ["https://github.com/newrelic-demos/relibank"]
   }
   tag {
     key    = "appStack"
