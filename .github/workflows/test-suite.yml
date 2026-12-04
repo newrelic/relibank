@@ -12,7 +12,6 @@ on:
         default: 'prod'
         type: choice
         options:
-          - events
           - sandbox
           - staging
           - prod
@@ -137,8 +136,7 @@ jobs:
       # public endpoint). Authenticate to AKS, resolve the color under test, and port-forward
       # THAT color's mssql to 127.0.0.1:1433 for the DB-direct tests. The resolved color is
       # exported as EFFECTIVE_COLOR so the HTTP tests route to it (X-Test-Env, via conftest) and
-      # NR queries can filter by it. Skipped for legacy envs (events) with no AKS vars — those
-      # are single-namespace (no color) and use their own DB_SERVER secret.
+      # NR queries can filter by it. Skipped when no AKS vars are set.
       - name: Azure Login (color-aware DB tunnel)
         if: ${{ vars.AKS_CLUSTER_NAME != '' }}
         uses: azure/login@v3
@@ -198,10 +196,10 @@ jobs:
           SCENARIO_UI_ENABLED: ${{ inputs.target_environment == 'prod' && 'false' || 'true' }}
           K8S_CLUSTER_NAME: relibank-${{ inputs.target_environment || 'prod' }}
           # DB creds are convention-agnostic and mostly zero-config:
-          #  - host: legacy events has a DB_SERVER secret (public LB) and it wins; Terraform envs
+          #  - host: DB_SERVER secret if set; Terraform envs
           #    have none, so tests hit 127.0.0.1 — the "Port-forward MSSQL" step below tunnels the
           #    active color's in-cluster (ClusterIP) DB to localhost:1433. No public exposure.
-          #  - auth: reuse the MSSQL_SA_* secrets Terraform envs already have (events' DB_PASSWORD wins).
+          #  - auth: reuse the MSSQL_SA_* secrets Terraform envs already have .
           DB_SERVER: ${{ secrets.DB_SERVER || '127.0.0.1' }}
           DB_USERNAME: ${{ secrets.DB_USERNAME || secrets.MSSQL_SA_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD || secrets.MSSQL_SA_PASSWORD }}

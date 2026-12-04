@@ -10,7 +10,6 @@ on:
         default: all
         options:
           - all
-          - events
           - sandbox
           - staging
           - prod
@@ -33,7 +32,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.environment }}" != "all" ]; then
             echo 'environments=["${{ inputs.environment }}"]' >> "$GITHUB_OUTPUT"
           else
-            echo 'environments=["events","sandbox","staging","prod"]' >> "$GITHUB_OUTPUT"
+            echo 'environments=["sandbox","staging","prod"]' >> "$GITHUB_OUTPUT"
           fi
 
   memory-leak:
