@@ -10,8 +10,7 @@ on:
       environment:
         description: "GitHub environment to use for ACR vars (sandbox, staging, prod)"
         type: string
-        required: false
-        default: "events"
+        required: true
       force_rebuild:
         description: "Force a complete rebuild (no cache)"
         type: boolean
@@ -30,16 +29,6 @@ on:
 
   workflow_dispatch:
     inputs:
-      deploy:
-        description: 'Deploy to AKS after build/push'
-        required: false
-        type: boolean
-        default: false
-      skip_build:
-        description: 'Skip build/push steps (only apply kustomize overlay)'
-        required: false
-        type: boolean
-        default: false
       target_color:
         description: "Deployment color tag to apply to images (blue or green)"
         required: false
@@ -49,9 +38,8 @@ on:
         description: "GitHub environment to use for ACR vars"
         type: choice
         required: false
-        default: "events"
+        default: "sandbox"
         options:
-          - events
           - sandbox
           - staging
           - prod
@@ -100,8 +88,7 @@ jobs:
   # ---------------------------------------------------------------------------
   build-and-push-image:
     name: ${{ matrix.images.image_name }} - Build and Push
-    if: ${{ inputs.skip_build != true }}
-    environment: ${{ inputs.environment || 'events' }}
+    environment: ${{ inputs.environment || 'sandbox' }}
     strategy:
       fail-fast: false
       matrix:
@@ -257,95 +244,3 @@ jobs:
             --stripe-publishable-key "$STRIPE_PUBLISHABLE_KEY" \
             $DOCKERFILE_ARG \
             $FORCE_ARG
-
-  # ---------------------------------------------------------------------------
-  # Deploy to AKS (non-blue-green path: workflow_dispatch with deploy=true)
-  # ---------------------------------------------------------------------------
-  deploy-to-aks:
-    needs: [build-and-push-image]
-    if: ${{ always() && (inputs.deploy == true || inputs.deploy == 'true' || inputs.skip_build == true) }}
-    runs-on: ubuntu-latest
-    environment: ${{ inputs.environment || 'events' }}
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up kubectl
-        uses: azure/setup-kubectl@v5
-
-      - name: Set up Helm
-        uses: azure/setup-helm@v5
-        with:
-          version: 'latest'
-
-      - name: Azure Login
-        uses: azure/login@v3
-        with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-      - name: Configure kubectl context
-        run: |
-          az aks get-credentials \
-            --resource-group ${{ vars.AKS_RESOURCE_GROUP || 'ReliBank' }} \
-            --name ${{ vars.AKS_CLUSTER_NAME || 'relibank-prod' }} \
-            --overwrite-existing
-
-      - name: Delete existing immutable Jobs
-        run: |
-          kubectl delete job postgres-init -n relibank --ignore-not-found=true
-          kubectl delete job mssql-init    -n relibank --ignore-not-found=true
-
-      - name: Apply kustomize overlay
-        run: |
-          kubectl apply -k k8s/overlays/azure-prod
-
-      - name: Wait for database init jobs
-        run: |
-          kubectl wait --for=condition=complete --timeout=5m job/postgres-init -n relibank \
-            || echo "postgres-init did not complete"
-          kubectl wait --for=condition=complete --timeout=5m job/mssql-init    -n relibank \
-            || echo "mssql-init did not complete"
-
-      - name: Restart services
-        run: |
-          kubectl rollout restart deployment -n relibank --selector='app notin (accounts-db)'
-          kubectl delete pod -n relibank -l app=accounts-db --force --grace-period=0 || true
-          sleep 5
-          kubectl rollout restart deployment accounts-db -n relibank
-          kubectl rollout restart statefulset  -n relibank
-
-          kubectl rollout status deployment -n relibank --timeout=5m
-          kubectl rollout status statefulset -n relibank --timeout=5m
-
-      - name: Install Chaos Mesh
-        run: |
-          helm repo add chaos-mesh https://charts.chaos-mesh.org
-          helm repo update
-          helm upgrade --install chaos-mesh chaos-mesh/chaos-mesh \
-            --namespace chaos-mesh \
-            --create-namespace \
-            --version 2.6.2 \
-            -f scenario_service/chaos_mesh/values.yaml \
-            --wait
-
-      - name: Configure Chaos Experiments
-        run: |
-          kubectl label namespace relibank chaos-mesh.org/inject=enabled --overwrite
-          kubectl apply -f scenario_service/chaos_mesh/experiments/relibank-pod-chaos-adhoc.yaml
-          kubectl apply -f scenario_service/chaos_mesh/experiments/relibank-stress-scenarios.yaml
-
-      # New Relic agent installation (nri-bundle / nr-ebpf-agent) is intentionally NOT
-      # performed here. It is owned exclusively by terraform/aks/newrelic/nr_infra_agent.tf,
-      # applied via the dedicated, idempotent `relibank-newrelic-deploy` workflow (safe to
-      # re-run anytime). Installing nri-bundle from this job would create a second,
-      # Terraform-untracked release in the same cluster/namespace. See
-      # docs/deployer/deployer_primer.md for details.
-
-      - name: Deployment Summary
-        run: |
-          echo "========================================"
-          echo "DEPLOY COMPLETE"
-          echo "========================================"
-          echo "Cluster: ${{ vars.AKS_CLUSTER_NAME || 'relibank-prod' }}"
-          echo "ACR:     ${{ env.ACR_SERVER }}"
